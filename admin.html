@@ -36,7 +36,7 @@
     <label for="fName">Product name *</label><input id="fName" required>
     <label for="fGen">Salt / composition</label><input id="fGen">
     <div class="row2"><div><label for="fCompany">Company</label><input id="fCompany" list="coList"></div>
-    <div><label for="fCat">Category</label><input id="fCat" list="catList" value="Injectable"></div></div>
+    <div><label for="fCatSel">Category</label><select id="fCatSel"></select><input id="fCat" class="hide" placeholder="New category name" style="margin-top:8px"></div></div>
     <label for="fPack">Pack</label><input id="fPack" placeholder="e.g. 10ml vial + WFI">
     <div class="row2"><div><label for="fMrp">MRP (₹)</label><input id="fMrp" type="number" step="0.01" min="0" inputmode="decimal"></div>
     <div><label for="fRate">Rate (₹)</label><input id="fRate" type="number" step="0.01" min="0" inputmode="decimal"></div></div>
@@ -82,13 +82,21 @@ function render(){
  $('#aCount').textContent=`${r.length} of ${P.length}`;
  $('#aBody').innerHTML=r.slice(0,300).map(p=>`<tr class="${p.show===false?'off':''}"><td>${okSrc(p.img)?`<img class="tn" src="${esc(okSrc(p.img))}" alt="" loading="lazy">`:'<span class="tag">No photo</span>'}</td><td><b>${esc(p.name)}</b><div class="gen">${esc(p.company)} · ${esc(p.cat)}</div></td><td class="num">${p.mrp!=null?inr(p.mrp):'—'}</td><td class="num"><b>${p.rate!=null?inr(p.rate):'—'}</b></td><td class="num"><button class="ic" data-e="${esc(p.id)}">Edit</button> <button class="ic" data-t="${esc(p.id)}">${p.show===false?'Show':'Hide'}</button></td></tr>`).join('')+(r.length>300?`<tr><td colspan="5" class="gen">Showing first 300 — search to narrow.</td></tr>`:'');
  $('#coList').innerHTML=[...new Set(P.map(p=>p.company).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
- $('#catList').innerHTML=[...new Set(['IV Fluid','Injectable','Infusion','Eye / Ear Drops','Tablet','Syrup',...P.map(p=>p.cat)].filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
+ catOpts();
 }
+const CATS=()=>[...new Set(['IV Fluid','Injectable','Infusion','Eye / Ear Drops','Tablet','Capsule','Syrup',...P.map(p=>p.cat)].filter(Boolean))];
+function catOpts(sel){
+ const cur=sel??$('#fCatSel').value??'Injectable',list=CATS();if(cur&&cur!=='__new'&&!list.includes(cur))list.push(cur);
+ $('#fCatSel').innerHTML=list.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')+'<option value="__new">+ New category…</option>';
+ $('#fCatSel').value=cur||'Injectable';if(!$('#fCatSel').value)$('#fCatSel').value='Injectable';
+ $('#fCat').classList.toggle('hide',$('#fCatSel').value!=='__new');
+}
+const getCat=()=>$('#fCatSel').value==='__new'?$('#fCat').value.trim():$('#fCatSel').value;
 function setPrev(src){$('#prev').classList.toggle('hide',!src);if(src)$('#prev').src=src;else $('#prev').removeAttribute('src');$('#dropTxt').classList.toggle('hide',!!src)}
 function fill(p){
  editId=p?String(p.id):null;newImg=null;$('#file').value='';
  $('#fTitle').textContent=p?'Edit product':'Add product';
- $('#fName').value=p?.name||'';$('#fGen').value=p?.generic||'';$('#fCompany').value=p?.company||'';$('#fCat').value=p?.cat||'Injectable';
+ $('#fName').value=p?.name||'';$('#fGen').value=p?.generic||'';$('#fCompany').value=p?.company||'';catOpts(p?.cat||'Injectable');$('#fCat').value='';
  $('#fPack').value=p?.pack||'';$('#fMrp').value=p?.mrp??'';$('#fRate').value=p?.rate??'';$('#fShow').checked=p?p.show!==false:true;
  setPrev(p?okSrc(p.img):'');$('#delBtn').classList.toggle('hide',!p);$('#fMsg').textContent='';
 }
@@ -109,13 +117,15 @@ $('#logout').addEventListener('click',()=>{try{sessionStorage.removeItem('mr-pw'
 
 $('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;newImg=f;setPrev(URL.createObjectURL(f))});
 $('#reset').addEventListener('click',()=>fill(null));
+$('#fCatSel').addEventListener('change',()=>{const n=$('#fCatSel').value==='__new';$('#fCat').classList.toggle('hide',!n);if(n)$('#fCat').focus()});
+catOpts('Injectable');
 $('#aq').addEventListener('input',render);$('#aShow').addEventListener('change',render);$('#reload').addEventListener('click',refresh);
 $('#form').addEventListener('submit',async e=>{
  e.preventDefault();const m=$('#fMsg'),name=$('#fName').value.trim();if(!name)return;
  $('#save').disabled=true;m.textContent=newImg?'Photo upload ho rahi hai…':'Saving…';
  try{
   const old=editId?P.find(p=>String(p.id)===editId):null;
-  const product={id:editId||'',name,generic:$('#fGen').value.trim(),company:$('#fCompany').value.trim().toUpperCase(),cat:$('#fCat').value.trim()||'Injectable',pack:$('#fPack').value.trim(),mrp:num($('#fMrp').value),rate:num($('#fRate').value),img:old?.img||'',show:$('#fShow').checked,sort:old?.sort??''};
+  const product={id:editId||'',name,generic:$('#fGen').value.trim(),company:$('#fCompany').value.trim().toUpperCase(),cat:getCat()||'Injectable',pack:$('#fPack').value.trim(),mrp:num($('#fMrp').value),rate:num($('#fRate').value),img:old?.img||'',show:$('#fShow').checked,sort:old?.sort??''};
   const image=newImg?{data:await toBase64(newImg),mime:'image/jpeg'}:null;
   const j=await post({action:'save',password:pw,product,image});
   const saved={...j.product,mrp:num(j.product.mrp),rate:num(j.product.rate),sort:num(j.product.sort),show:j.product.show!==false};
