@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Medicine Rate List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header>
+ <div class="top">
+  <div><h1 id="shopName">Medicine &amp; IV Fluid Rate List</h1>
+  <div class="sub" id="shopSub">Bhautik Koladiya · <b>99243 66393</b></div></div>
+ </div>
+</header>
+<section id="viewSec">
+ <div class="bar"><div class="in">
+  <input id="q" type="search" placeholder="Search medicine, salt or company…" aria-label="Search">
+  <select id="fCo" aria-label="Company"><option value="">All companies</option></select>
+  <select id="fSort" aria-label="Sort"><option value="sort">List order</option><option value="name">Name A–Z</option><option value="rate">Rate low → high</option><option value="rated">With rate first</option></select>
+  <div class="lay"><button data-l="grid" aria-pressed="true">Cards</button><button data-l="list" aria-pressed="false">List</button></div>
+ </div>
+ <div class="chips" id="cats"></div></div>
+ <main><div class="state" id="vState">Loading rate list…</div><div class="count" id="count"></div><div id="out"></div></main>
+</section>
+
+<dialog id="dlg"><button class="x" id="dlgX" aria-label="Close">Close</button><div class="dg"><div class="ph" id="dPh"></div><div class="di"><div class="co" id="dCo"></div><h2 id="dName"></h2><div class="gen" id="dGen" style="font-size:15px;margin-top:6px"></div><div class="gen" id="dPack" style="margin-top:4px"></div><div class="pr" id="dPr"></div><a class="wa" id="dWa" target="_blank" rel="noopener">Enquire on WhatsApp</a><div class="gen" id="dWaT" style="margin-top:6px"></div></div></div></dialog>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+{
+const {$,esc,okSrc,inr,pic,price,load,head}=MR;
+let P=[],S={},cat='',layout='grid';
+try{layout=localStorage.getItem('lay')||'grid'}catch(e){}
+
+function visible(){
+ const q=$('#q').value.trim().toLowerCase(),co=$('#fCo').value,so=$('#fSort').value;
+ const r=P.filter(p=>p.show!==false&&(!cat||p.cat===cat)&&(!co||p.company===co)&&(!q||[p.name,p.generic,p.company,p.pack].join(' ').toLowerCase().includes(q)));
+ const by={sort:(a,b)=>(a.sort??1e9)-(b.sort??1e9),name:(a,b)=>String(a.name).localeCompare(b.name),rate:(a,b)=>(a.rate??1e12)-(b.rate??1e12),rated:(a,b)=>(a.rate==null)-(b.rate==null)||(a.sort??1e9)-(b.sort??1e9)};
+ return r.sort(by[so]);
+}
+function render(){
+ const shown=P.filter(p=>p.show!==false);
+ const cats=[...new Set(shown.map(p=>p.cat).filter(Boolean))];
+ $('#cats').innerHTML=['',...cats].map(c=>`<button class="chip" data-c="${esc(c)}" aria-pressed="${c===cat}">${c?esc(c):'All'} <span style="opacity:.6">${shown.filter(p=>!c||p.cat===c).length}</span></button>`).join('');
+ const cos=[...new Set(shown.map(p=>p.company).filter(Boolean))].sort(),cv=$('#fCo').value;
+ $('#fCo').innerHTML='<option value="">All companies</option>'+cos.map(c=>`<option ${c===cv?'selected':''}>${esc(c)}</option>`).join('');
+ const r=visible();
+ $('#count').textContent=`${r.length} product${r.length===1?'':'s'}`+(r.length?` · ${r.filter(p=>p.rate!=null).length} with rate`:'');
+ document.querySelectorAll('.lay button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===layout));
+ if(!r.length){$('#out').innerHTML=`<div class="empty">${P.length?'No product matches your search.':'No products yet.'}</div>`;return}
+ $('#out').innerHTML=layout==='grid'
+ ?`<div class="grid">${r.map(p=>`<button class="card" data-id="${esc(p.id)}"><div class="ph">${pic(p)}</div><div class="cb"><h3>${esc(p.name)}</h3>${p.generic?`<div class="gen">${esc(p.generic)}</div>`:''}<div class="co">${esc(p.company)}</div><div class="pr">${price(p)}</div></div></button>`).join('')}</div>`
+ :`<table><thead><tr><th></th><th>Product</th><th>Company</th><th class="num">MRP</th><th class="num">Rate</th></tr></thead><tbody>${r.map(p=>`<tr data-id="${esc(p.id)}" style="cursor:pointer"><td>${okSrc(p.img)?`<img class="tn" src="${esc(okSrc(p.img))}" alt="" loading="lazy">`:''}</td><td><b>${esc(p.name)}</b><div class="gen">${esc(p.generic)}</div></td><td class="gen">${esc(p.company)}</td><td class="num">${p.mrp!=null?inr(p.mrp):'—'}</td><td class="num"><b style="color:var(--red)">${p.rate!=null?inr(p.rate):'Ask'}</b></td></tr>`).join('')}</tbody></table>`;
+}
+function openDetail(id){
+ const p=P.find(x=>String(x.id)===id);if(!p)return;
+ $('#dPh').innerHTML=pic(p);$('#dCo').textContent=p.company||'';$('#dName').textContent=p.name;
+ $('#dGen').textContent=p.generic||'';$('#dPack').textContent=p.pack?('Pack: '+p.pack):'';$('#dPr').innerHTML=price(p);
+ const phone=S.phone??'99243 66393',d=String(phone).replace(/\D/g,''),w=d.length===10?'91'+d:d;
+ $('#dWa').classList.toggle('hide',!w);$('#dWaT').textContent=w?('or call '+phone):'';
+ if(w)$('#dWa').href='https://wa.me/'+w+'?text='+encodeURIComponent('Hello, I want rate / order for: '+p.name+(p.company?' ('+p.company+')':''));
+ $('#dlg').showModal();
+}
+$('#q').addEventListener('input',render);$('#fCo').addEventListener('change',render);$('#fSort').addEventListener('change',render);
+$('#cats').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){cat=b.dataset.c;render()}});
+document.querySelector('.lay').addEventListener('click',e=>{const b=e.target.closest('button');if(b){layout=b.dataset.l;try{localStorage.setItem('lay',layout)}catch(x){}render()}});
+$('#out').addEventListener('click',e=>{const c=e.target.closest('[data-id]');if(c)openDetail(c.dataset.id)});
+$('#dlgX').addEventListener('click',()=>$('#dlg').close());$('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()});
+
+// show last saved copy instantly, then refresh from Google Sheet
+try{const c=JSON.parse(localStorage.getItem('mr-cache')||'null');if(c){P=c.products;S=c.settings||{};head(S);render();$('#vState').classList.add('hide')}}catch(e){}
+load(false).then(d=>{P=d.products;S=d.settings;head(S);render();$('#vState').classList.add('hide');try{localStorage.setItem('mr-cache',JSON.stringify(d))}catch(e){}})
+ .catch(()=>{$('#vState').textContent=P.length?'Showing last saved list — could not refresh right now.':'The rate list could not be loaded. Please try again later.';$('#vState').classList.remove('hide')});
+}
+</script>
+</body></html>
