@@ -3,12 +3,34 @@
 <title>Admin · Medicine Rate List</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 <style>
 .login{max-width:420px;margin:40px auto;padding:0 16px}
 .login .panel{margin-top:10px}
 .lnk{color:var(--teal);font-weight:600;text-decoration:none}
-#adminSec{display:block}
+#adminSec{display:block;max-width:1300px}
+#logout{background:#ffffff1a;color:#fff;border:1px solid #ffffff40}
+.topact{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.topact .pri{flex:none;min-height:48px;padding:0 22px;font-size:16px}
+.topact .sec{min-height:48px}
+.topact .sp{flex:1}
+.ahead{margin-bottom:14px}
+.ahead input{flex:1 1 260px}
+.toast{background:light-dark(#e3f4ea,#12331f);color:light-dark(#11663a,#7fe0a8);padding:10px 14px;border-radius:10px;margin-bottom:12px;font-weight:600}
+dialog.drawer{margin:auto;width:min(620px,94vw);max-width:94vw;max-height:90dvh;overflow:auto;border-radius:18px;padding:0;background:var(--bg);box-shadow:0 24px 70px #0f1d3366}
+dialog.drawer .panel{border-radius:0;padding:22px 24px 26px;background:var(--bg)}
+dialog.drawer[open]{animation:pop .18s ease-out}@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.dh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.dh h2{margin:0}
+.dh .x{position:static}
+.tnw{width:56px;height:42px;border-radius:6px;overflow:hidden;background:#fff}
+.tnw img{width:100%;height:100%;object-fit:contain}
+.tnw .tile{padding:4px;gap:0}.tnw .tile span,.tnw .tile::after{display:none}.tnw .tile svg{width:60%}
+td .gen{font-size:13px}
+dialog.drawer .drop{aspect-ratio:auto;height:170px}
+.topact .pri,.topact .sec{white-space:nowrap;min-width:max-content}
+header .lnk{color:#7fd6df}
+@media(max-width:700px){table th:nth-child(3),table td:nth-child(3),table th:nth-child(4),table td:nth-child(4){display:none}td.num .ic{display:block;width:100%;margin:2px 0}th,td{padding:8px 4px}.tnw{width:44px;height:36px}}
+@media(max-width:600px){dialog.drawer{width:96vw;max-height:94dvh}dialog.drawer .panel{padding:18px 16px 22px}.topact .pri{flex:1}}
 </style>
 </head><body>
 <header>
@@ -28,10 +50,14 @@
 </div>
 
 <section id="adminSec" class="hide">
- <div class="adm">
-  <div>
-   <form class="panel" id="form" autocomplete="off">
-    <h2 id="fTitle">Add product</h2>
+ <div class="topact"><button class="pri" id="addBtn">+ Add product</button><button class="sec" id="setBtn">Page heading</button><span class="sp"></span><a class="lnk" href="./" target="_blank" rel="noopener">View customer page ↗</a></div>
+ <div class="toast hide" id="toast" role="status"></div>
+ <div class="ahead"><h2>All products <span class="tag" id="aCount"></span></h2><input id="aq" type="search" placeholder="Search product, salt or company…" aria-label="Search products"><select id="aShow" aria-label="Filter" style="width:auto"><option value="">All</option><option value="1">Shown</option><option value="0">Hidden</option><option value="norate">No rate</option><option value="noimg">No photo</option></select><button class="ic" id="reload">Refresh</button></div>
+ <div class="state hide" id="aState"></div>
+ <div class="scroll"><table><thead><tr><th></th><th>Product</th><th>Category</th><th class="num">MRP</th><th class="num">Rate</th><th></th></tr></thead><tbody id="aBody"></tbody></table></div>
+</section>
+<dialog class="drawer" id="formDlg"><form class="panel" id="form" autocomplete="off">
+    <div class="dh"><h2 id="fTitle">Add product</h2><button type="button" class="x sec" id="fClose">Close</button></div>
     <label class="drop" id="drop"><span id="dropTxt">Tap to add product photo<br>(JPG / PNG)</span><img id="prev" class="hide" alt=""><input type="file" id="file" accept="image/*" aria-label="Product photo"></label>
     <label for="fName">Product name *</label><input id="fName" required>
     <label for="fGen">Salt / composition</label><input id="fGen">
@@ -43,30 +69,22 @@
     <label class="chk"><input type="checkbox" id="fShow" checked> Show to customers</label>
     <div class="btns"><button class="pri" type="submit" id="save">Save product</button><button type="button" class="sec" id="reset">Clear</button><button type="button" class="del hide" id="delBtn">Delete</button></div>
     <div class="msg" id="fMsg" role="status"></div>
-   </form>
-   <form class="panel" id="setForm" style="margin-top:18px">
-    <h2>Page heading</h2>
+   </form></dialog>
+<dialog class="drawer" id="setDlg"><form class="panel" id="setForm">
+    <div class="dh"><h2>Page heading</h2><button type="button" class="x sec" id="sClose">Close</button></div>
     <label for="sName">Title</label><input id="sName">
     <label for="sBy">Name</label><input id="sBy">
     <label for="sPh">Phone (also used for WhatsApp)</label><input id="sPh" inputmode="tel">
     <div class="btns"><button class="pri" type="submit">Save heading</button></div><div class="msg" id="sMsg" role="status"></div>
-   </form>
-  </div>
-  <div>
-   <div class="ahead"><h2>All products <span class="tag" id="aCount"></span></h2><input id="aq" type="search" placeholder="Search to edit…" aria-label="Search products"><select id="aShow" aria-label="Filter" style="width:auto"><option value="">All</option><option value="1">Shown</option><option value="0">Hidden</option><option value="norate">No rate</option><option value="noimg">No photo</option></select><button class="ic" id="reload">Refresh</button></div>
-   <div class="state hide" id="aState"></div>
-   <div class="scroll"><table><thead><tr><th></th><th>Product</th><th class="num">MRP</th><th class="num">Rate</th><th></th></tr></thead><tbody id="aBody"></tbody></table></div>
-  </div>
- </div>
-</section>
+   </form></dialog>
 <datalist id="coList"></datalist><datalist id="catList"></datalist>
 <dialog id="cfm"><div class="cf"><p id="cfmT"></p><div class="btns"><button class="del" id="cfmY">Yes, delete</button><button class="sec" id="cfmN">Cancel</button></div></div></dialog>
 
-<script src="config.js"></script>
-<script src="common.js"></script>
+<script src="config.js?v=3"></script>
+<script src="common.js?v=3"></script>
 <script>
 {
-const {$,esc,okSrc,inr,num,load,post}=MR;
+const {$,esc,okSrc,inr,num,pic,load,post}=MR;
 let P=[],S={},pw='',editId=null,newImg=null;
 
 async function refresh(){
@@ -80,7 +98,7 @@ function render(){
  const q=$('#aq').value.trim().toLowerCase(),f=$('#aShow').value;
  const r=P.filter(p=>(!q||[p.name,p.generic,p.company].join(' ').toLowerCase().includes(q))&&(f===''||(f==='1'&&p.show!==false)||(f==='0'&&p.show===false)||(f==='norate'&&p.rate==null)||(f==='noimg'&&!okSrc(p.img)))).sort((a,b)=>(a.sort??1e9)-(b.sort??1e9));
  $('#aCount').textContent=`${r.length} of ${P.length}`;
- $('#aBody').innerHTML=r.slice(0,300).map(p=>`<tr class="${p.show===false?'off':''}"><td>${okSrc(p.img)?`<img class="tn" src="${esc(okSrc(p.img))}" alt="" loading="lazy">`:'<span class="tag">No photo</span>'}</td><td><b>${esc(p.name)}</b><div class="gen">${esc(p.company)} · ${esc(p.cat)}</div></td><td class="num">${p.mrp!=null?inr(p.mrp):'—'}</td><td class="num"><b>${p.rate!=null?inr(p.rate):'—'}</b></td><td class="num"><button class="ic" data-e="${esc(p.id)}">Edit</button> <button class="ic" data-t="${esc(p.id)}">${p.show===false?'Show':'Hide'}</button></td></tr>`).join('')+(r.length>300?`<tr><td colspan="5" class="gen">Showing first 300 — search to narrow.</td></tr>`:'');
+ $('#aBody').innerHTML=r.slice(0,300).map(p=>`<tr class="${p.show===false?'off':''}"><td><div class="tnw">${pic(p)}</div></td><td><b>${esc(p.name)}</b><div class="gen">${esc(p.generic||'')}${p.generic&&p.company?' · ':''}${esc(p.company)}</div></td><td class="gen">${esc(p.cat)}</td><td class="num">${p.mrp!=null?inr(p.mrp):'—'}</td><td class="num"><b>${p.rate!=null?inr(p.rate):'—'}</b></td><td class="num"><button class="ic" data-e="${esc(p.id)}">Edit</button> <button class="ic" data-t="${esc(p.id)}">${p.show===false?'Show':'Hide'}</button></td></tr>`).join('')+(r.length>300?`<tr><td colspan="6" class="gen">Showing first 300 — search to narrow.</td></tr>`:'');
  $('#coList').innerHTML=[...new Set(P.map(p=>p.company).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
  catOpts();
 }
@@ -117,6 +135,12 @@ $('#logout').addEventListener('click',()=>{try{sessionStorage.removeItem('mr-pw'
 
 $('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;newImg=f;setPrev(URL.createObjectURL(f))});
 $('#reset').addEventListener('click',()=>fill(null));
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>e.classList.add('hide'),4000)}
+$('#addBtn').addEventListener('click',()=>{fill(null);$('#formDlg').showModal();setTimeout(()=>$('#fName').focus(),50)});
+$('#fClose').addEventListener('click',()=>$('#formDlg').close());
+$('#setBtn').addEventListener('click',()=>{$('#sMsg').textContent='';$('#setDlg').showModal()});
+$('#sClose').addEventListener('click',()=>$('#setDlg').close());
+for(const d of ['#formDlg','#setDlg'])$(d).addEventListener('click',e=>{if(e.target===$(d))$(d).close()});
 $('#fCatSel').addEventListener('change',()=>{const n=$('#fCatSel').value==='__new';$('#fCat').classList.toggle('hide',!n);if(n)$('#fCat').focus()});
 catOpts('Injectable');
 $('#aq').addEventListener('input',render);$('#aShow').addEventListener('change',render);$('#reload').addEventListener('click',refresh);
@@ -130,20 +154,20 @@ $('#form').addEventListener('submit',async e=>{
   const j=await post({action:'save',password:pw,product,image});
   const saved={...j.product,mrp:num(j.product.mrp),rate:num(j.product.rate),sort:num(j.product.sort),show:j.product.show!==false};
   const i=P.findIndex(p=>String(p.id)===String(saved.id));if(i>-1)P[i]=saved;else P.push(saved);
-  fill(null);m.textContent=(old?'Updated: ':'Added: ')+name;render();
+  fill(null);$('#formDlg').close();toast((old?'Updated: ':'Added: ')+name);render();
  }catch(err){m.textContent='Could not save — '+err.message}
  finally{$('#save').disabled=false}
 });
 $('#aBody').addEventListener('click',async e=>{
  const ed=e.target.closest('[data-e]'),tg=e.target.closest('[data-t]');
- if(ed){fill(P.find(p=>String(p.id)===ed.dataset.e));$('#form').scrollIntoView({behavior:'smooth'})}
+ if(ed){fill(P.find(p=>String(p.id)===ed.dataset.e));$('#formDlg').showModal()}
  if(tg){const p=P.find(x=>String(x.id)===tg.dataset.t);tg.disabled=true;tg.textContent='…';
   try{await post({action:'toggle',password:pw,id:p.id,show:p.show===false});p.show=p.show===false;render()}catch(x){tg.textContent='Error'}}
 });
 $('#delBtn').addEventListener('click',()=>{const p=P.find(x=>String(x.id)===editId);if(!p)return;$('#cfmT').textContent=`Delete “${p.name}” permanently?`;$('#cfm').showModal()});
 $('#cfmN').addEventListener('click',()=>$('#cfm').close());
-$('#cfmY').addEventListener('click',async()=>{const id=editId;$('#cfm').close();try{await post({action:'delete',password:pw,id});P=P.filter(p=>String(p.id)!==id);fill(null);$('#fMsg').textContent='Deleted.';render()}catch(x){$('#fMsg').textContent='Could not delete — '+x.message}});
-$('#setForm').addEventListener('submit',async e=>{e.preventDefault();try{await post({action:'settings',password:pw,settings:{title:$('#sName').value.trim(),by:$('#sBy').value.trim(),phone:$('#sPh').value.trim()}});$('#sMsg').textContent='Saved.'}catch(x){$('#sMsg').textContent='Could not save — '+x.message}});
+$('#cfmY').addEventListener('click',async()=>{const id=editId;$('#cfm').close();try{await post({action:'delete',password:pw,id});const nm=P.find(p=>String(p.id)===id)?.name||'';P=P.filter(p=>String(p.id)!==id);fill(null);$('#formDlg').close();toast('Deleted: '+nm);render()}catch(x){$('#fMsg').textContent='Could not delete — '+x.message}});
+$('#setForm').addEventListener('submit',async e=>{e.preventDefault();try{await post({action:'settings',password:pw,settings:{title:$('#sName').value.trim(),by:$('#sBy').value.trim(),phone:$('#sPh').value.trim()}});$('#sMsg').textContent='';$('#setDlg').close();toast('Page heading saved.')}catch(x){$('#sMsg').textContent='Could not save — '+x.message}});
 
 if(!window.API_URL){$('#lMsg').textContent='Pehle config.js mein Google Apps Script ka URL daalo (README dekho).'}
 try{const s=sessionStorage.getItem('mr-pw');if(s){pw=s;enter()}}catch(x){}
